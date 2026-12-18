@@ -1,0 +1,7 @@
+{
+  "name": "tb-drug-calculator",
+  "compatibility_date": "2025-07-15",
+  "assets": {
+    "directory": "./.output/public"
+  }
+}
