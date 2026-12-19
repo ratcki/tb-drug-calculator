@@ -96,22 +96,29 @@ function getWeightBand(weight: number): '35-49' | '50-69' | '70+' | null {
 }
 
 export function useDrugCalculator() {
-  const weight = ref<number | null>(null)
-  const results = ref<DrugResult[]>([])
-  const hasCalculated = ref(false)
+  // v-model.number emits an empty string when the field is cleared.
+  const weight = ref<number | ''>('')
+  const validWeight = computed(() => {
+    const value = weight.value
+    return typeof value === 'number' && Number.isFinite(value) && value >= 1 && value <= 200
+      ? value
+      : null
+  })
+  const hasCalculated = computed(() => validWeight.value !== null)
 
-  function calculate() {
-    if (!weight.value || weight.value <= 0 || weight.value > 200) return false
+  const results = computed<DrugResult[]>(() => {
+    const currentWeight = validWeight.value
+    if (currentWeight === null) return []
 
-    const weightBand = getWeightBand(weight.value)
+    const weightBand = getWeightBand(currentWeight)
 
-    results.value = DRUGS.map(drug => {
+    return DRUGS.map(drug => {
       let dose: number
       let useWeightBand = false
 
       // Calculate lower and upper bounds based on weight
-      const doseMin = Math.min(weight.value! * drug.dosePerKgMin, drug.maxDose)
-      const doseMax = Math.min(weight.value! * drug.dosePerKgMax, drug.maxDose)
+      const doseMin = Math.min(currentWeight * drug.dosePerKgMin, drug.maxDose)
+      const doseMax = Math.min(currentWeight * drug.dosePerKgMax, drug.maxDose)
 
       // Priority: 1. Fixed dose, 2. Weight band, 3. Calculate
       if (drug.fixedDoseMin !== undefined && drug.fixedDoseMax !== undefined) {
@@ -123,7 +130,7 @@ export function useDrugCalculator() {
         useWeightBand = true
       } else {
         // Calculate by weight (for <35kg or drugs without weight bands)
-        dose = Math.min(weight.value! * drug.dosePerKgMax, drug.maxDose)
+        dose = Math.min(currentWeight * drug.dosePerKgMax, drug.maxDose)
       }
       
       return {
@@ -139,12 +146,10 @@ export function useDrugCalculator() {
         useWeightBand
       }
     })
-    hasCalculated.value = true
-    return true
-  }
+  })
 
   const firstLineDrugs = computed(() => results.value.filter(d => d.category === 'first-line'))
   const secondLineDrugs = computed(() => results.value.filter(d => d.category === 'second-line'))
 
-  return { weight, results, hasCalculated, firstLineDrugs, secondLineDrugs, calculate }
+  return { weight, results, hasCalculated, firstLineDrugs, secondLineDrugs }
 }
