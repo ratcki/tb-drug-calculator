@@ -1,19 +1,8 @@
 <script setup lang="ts">
-const { weight, hasCalculated, firstLineDrugs, secondLineDrugs, calculate } = useDrugCalculator()
+const { weight, hasCalculated, firstLineDrugs, secondLineDrugs } = useDrugCalculator()
 
 const showFirstLine = ref(true)
 const showSecondLine = ref(false)
-
-// Set default weight and auto-calculate
-weight.value = 60
-calculate()
-
-// Auto-calculate on weight change
-watch(weight, (val) => {
-  if (val && val > 0 && val <= 200) {
-    calculate()
-  }
-})
 </script>
 
 <template>
@@ -93,6 +82,10 @@ watch(weight, (val) => {
           </div>
         </section>
       </div>
+
+      <p v-else class="py-3 text-center text-sm text-white/70" role="status">
+        กรอกน้ำหนัก 1–200 กก. เพื่อแสดงผลการคำนวณ
+      </p>
 
       <!-- Disclaimer -->
       <p class="mt-4 text-[10px] text-white/40 text-center">
